@@ -36,13 +36,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         run: npm ci
 
       - name: Create deployment zip
         run: zip -r function.zip index.mjs runtime-config.mjs node_modules/
+
+      - name: Verify packaged Lambda handler
+        run: |
+          unpacked=$(mktemp -d)
+          unzip -q function.zip -d "$unpacked"
+          cd "$unpacked"
+          node --input-type=module -e "import { handler } from './index.mjs'; if (typeof handler !== 'function') process.exit(1)"
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
